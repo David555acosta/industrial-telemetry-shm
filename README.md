@@ -18,13 +18,6 @@ memoria compartida POSIX (`/shm_telemetria_compresor`):
 - **Monitor** (receptor): mapea la misma memoria, lee los datos en
   tiempo real, valida su consistencia y muestra alertas de peligro.
 
-+----------+ escribe (LOCK/UNLOCK) +-----------------------------+ lee (LOCK/UNLOCK) +----------+
-| SENSOR | ------------------------> | Memoria compartida POSIX | --------------------> | MONITOR |
-| (Emisor) | | /shm_telemetria_compresor | |(Receptor)|
-+----------+ | struct TelemetriaCompresor | +----------+
-| + sem_t mutex (pshared=1) |
-+-----------------------------+
-
 
 Aunque ambos procesos tienen espacios de direcciones virtuales
 separados, el kernel mapea las mismas páginas físicas en ambos mediante
