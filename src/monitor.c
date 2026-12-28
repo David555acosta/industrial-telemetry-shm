@@ -65,7 +65,7 @@ int main(void) {
     // El bucle se detiene al llegar a LECTURAS o al presionar Ctrl+C (corriendo == 0)
     for (int n = 0; n < LECTURAS && corriendo; n++) {
         lecturas_realizadas++;
-        TelemetriaCompresor c;
+        DatosCompresor c;
 
         // --- SECCIÓN CRÍTICA ---
         LOCK(telemetria);
@@ -73,46 +73,47 @@ int main(void) {
         UNLOCK(telemetria);
 
         // 1. Nueva medición detectada
-        if (c.datos.numero_secuencia != ultima_secuencia) {
+        if (c.numero_secuencia != ultima_secuencia) {
             distintas++;
-            ultima_secuencia = c.datos.numero_secuencia;
+            ultima_secuencia = c.numero_secuencia;
 
             char fecha_hora_str[32];
             snprintf(fecha_hora_str, sizeof(fecha_hora_str), "%04d-%02d-%02d %02d:%02d:%02d",
-                c.datos.anio, c.datos.mes, c.datos.dia, c.datos.hora, c.datos.minuto, c.datos.segundo);
+                c.anio, c.mes, c.dia, c.hora, c.minuto, c.segundo);
 
             printf(" %9lu | %s | %9.1f | %10.1f | %8.1f | %5.0f | %s\n",
-                c.datos.numero_secuencia,
+                c.numero_secuencia,
                 fecha_hora_str,
-                c.datos.temperatura_cojinetes,
-                c.datos.presion_descarga,
-                c.datos.vibracion_axial,
-                c.datos.velocidad_rpm,
-                c.datos.estado_alerta == 0 ? "NORMAL" : "ALERTA");
+                c.temperatura_cojinetes,
+                c.presion_descarga,
+                c.vibracion_axial,
+                c.velocidad_rpm,
+                c.estado_alerta == 0 ? "NORMAL" : "ALERTA");
         }
 
         // 2. Control de consistencia matemática (presión = 2*temp, vibración = 3*temp)
-        if (c.datos.presion_descarga != (c.datos.temperatura_cojinetes * 2.0f) ||
-            c.datos.vibracion_axial != (c.datos.temperatura_cojinetes * 3.0f)) {
+        if (c.presion_descarga != (c.temperatura_cojinetes * 2.0f) ||
+            c.vibracion_axial != (c.temperatura_cojinetes * 3.0f)) {
 
             inconsistentes++;
 
-            if (c.datos.numero_secuencia != ultimo_corrupto) {
+            if (c.numero_secuencia != ultimo_corrupto) {
                 mediciones_corruptas++;
-                ultimo_corrupto = c.datos.numero_secuencia;
+                ultimo_corrupto = c.numero_secuencia;
 
                 if (mediciones_corruptas <= 5) {
                     printf("  [!] LECTURA CORRUPTA DETECTADA: seq=%lu | temp=%.1f | pres=%.1f | vib=%.1f\n",
-                        c.datos.numero_secuencia, c.datos.temperatura_cojinetes, c.datos.presion_descarga, c.datos.vibracion_axial);
+                        c.numero_secuencia, c.temperatura_cojinetes, c.presion_descarga, c.vibracion_axial);
                 }
             }
         }
         // 3. Control de alertas críticas
-        else if (c.datos.temperatura_cojinetes > TEMP_CRITICA || c.datos.estado_alerta != 0) {
+        else if (c.temperatura_cojinetes > TEMP_CRITICA || c.estado_alerta != 0) {
             alertas++;
         }
 
-        usleep(100);
+        struct timespec ts = { .tv_sec = 0, .tv_nsec = 100000 }; // 100 µs
+        nanosleep(&ts, NULL);
     }
 
     // --- REPORTE ESTADÍSTICO FINAL ---
@@ -132,3 +133,4 @@ int main(void) {
 
     printf("[MONITOR] Salida limpia completada.\n");
     return 0;
+}

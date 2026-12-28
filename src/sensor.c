@@ -60,6 +60,8 @@ int main(void) {
         exit(EXIT_FAILURE);
     }
 
+    memset(&telemetria->datos, 0, sizeof(DatosCompresor));
+
     printf("Sensor iniciado. Memoria mapeada en la dirección virtual %p\n", (void*)telemetria);
     printf("------------------------------------------------------------------------------------------------\n");
     printf(" SECUENCIA | FECHA Y HORA         | TEMP (°C) | PRES (Bar) | VIB (µm) | RPM   | ESTADO\n");
@@ -92,25 +94,29 @@ int main(void) {
         telemetria->datos.presion_descarga = (float)(base * 2.0);
         telemetria->datos.vibracion_axial = (float)(base * 3.0);
         telemetria->datos.velocidad_rpm = 9500.0f;
-        telemetria->datos.estado_alerta = 0;
+        telemetria->datos.estado_alerta = (telemetria->datos.temperatura_cojinetes > TEMP_CRITICA) ? 1 : 0;
+
+
+        DatosCompresor local = telemetria->datos;
+
+
+        UNLOCK(telemetria);
+        // --- FIN SECCIÓN CRÍTICA ---
 
         // Formateo y salida impresos dentro de la exclusión mutua
         char fecha_hora_str[32];
         snprintf(fecha_hora_str, sizeof(fecha_hora_str), "%04d-%02d-%02d %02d:%02d:%02d",
-            telemetria->datos.anio, telemetria->datos.mes, telemetria->datos.dia,
+            local.anio, local.mes, local.dia,
             telemetria->datos.hora, telemetria->datos.minuto, telemetria->datos.segundo);
 
         printf(" %9lu | %s | %9.1f | %10.1f | %8.1f | %5.0f | %s\n",
-            telemetria->datos.numero_secuencia,
+            local.numero_secuencia,
             fecha_hora_str,
-            telemetria->datos.temperatura_cojinetes,
-            telemetria->datos.presion_descarga,
-            telemetria->datos.vibracion_axial,
-            telemetria->datos.velocidad_rpm,
-            telemetria->datos.estado_alerta == 0 ? "NORMAL" : "ALERTA");
-
-        UNLOCK(telemetria);
-        // --- FIN SECCIÓN CRÍTICA ---
+            local.temperatura_cojinetes,
+            local.presion_descarga,
+            local.vibracion_axial,
+            local.velocidad_rpm,
+            local.estado_alerta == 0 ? "NORMAL" : "ALERTA");
 
         if (secuencia % 10000 == 0) {
             printf("Medición %lu completada\n", secuencia);
