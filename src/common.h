@@ -15,8 +15,7 @@
 
 // Sintaxis corregida agregando {
 typedef struct {
-    sem_t mutex;
-
+    
     uint64_t numero_secuencia;
     time_t timestamp;
 
@@ -33,6 +32,12 @@ typedef struct {
     float velocidad_rpm;
 
     int estado_alerta;
+} DatosCompresor;
+
+
+typedef struct {
+    sem_t          mutex;
+    DatosCompresor datos;
 } TelemetriaCompresor;
 
 #ifdef SIN_SYNC

@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -77,36 +78,36 @@ int main(void) {
         // --- INICIO SECCIÓN CRÍTICA ---
         LOCK(telemetria);
 
-        telemetria->numero_secuencia = ++secuencia;
-        telemetria->timestamp = t_actual;
+        telemetria->datos.numero_secuencia = ++secuencia;
+        telemetria->datos.timestamp = t_actual;
 
-        telemetria->anio = tiempo_info.tm_year + 1900;
-        telemetria->mes = tiempo_info.tm_mon + 1;
-        telemetria->dia = tiempo_info.tm_mday;
-        telemetria->hora = tiempo_info.tm_hour;
-        telemetria->minuto = tiempo_info.tm_min;
-        telemetria->segundo = tiempo_info.tm_sec;
+        telemetria->datos.anio = tiempo_info.tm_year + 1900;
+        telemetria->datos.mes = tiempo_info.tm_mon + 1;
+        telemetria->datos.dia = tiempo_info.tm_mday;
+        telemetria->datos.hora = tiempo_info.tm_hour;
+        telemetria->datos.minuto = tiempo_info.tm_min;
+        telemetria->datos.segundo = tiempo_info.tm_sec;
 
-        telemetria->temperatura_cojinetes = (float)base;
-        telemetria->presion_descarga = (float)(base * 2.0);
-        telemetria->vibracion_axial = (float)(base * 3.0);
-        telemetria->velocidad_rpm = 9500.0f;
-        telemetria->estado_alerta = 0;
+        telemetria->datos.temperatura_cojinetes = (float)base;
+        telemetria->datos.presion_descarga = (float)(base * 2.0);
+        telemetria->datos.vibracion_axial = (float)(base * 3.0);
+        telemetria->datos.velocidad_rpm = 9500.0f;
+        telemetria->datos.estado_alerta = 0;
 
         // Formateo y salida impresos dentro de la exclusión mutua
         char fecha_hora_str[32];
         snprintf(fecha_hora_str, sizeof(fecha_hora_str), "%04d-%02d-%02d %02d:%02d:%02d",
-            telemetria->anio, telemetria->mes, telemetria->dia,
-            telemetria->hora, telemetria->minuto, telemetria->segundo);
+            telemetria->datos.anio, telemetria->datos.mes, telemetria->datos.dia,
+            telemetria->datos.hora, telemetria->datos.minuto, telemetria->datos.segundo);
 
         printf(" %9lu | %s | %9.1f | %10.1f | %8.1f | %5.0f | %s\n",
-            telemetria->numero_secuencia,
+            telemetria->datos.numero_secuencia,
             fecha_hora_str,
-            telemetria->temperatura_cojinetes,
-            telemetria->presion_descarga,
-            telemetria->vibracion_axial,
-            telemetria->velocidad_rpm,
-            telemetria->estado_alerta == 0 ? "NORMAL" : "ALERTA");
+            telemetria->datos.temperatura_cojinetes,
+            telemetria->datos.presion_descarga,
+            telemetria->datos.vibracion_axial,
+            telemetria->datos.velocidad_rpm,
+            telemetria->datos.estado_alerta == 0 ? "NORMAL" : "ALERTA");
 
         UNLOCK(telemetria);
         // --- FIN SECCIÓN CRÍTICA ---
@@ -115,7 +116,8 @@ int main(void) {
             printf("Medición %lu completada\n", secuencia);
         }
 
-        usleep(100);
+        struct timespec ts = { .tv_sec = 0, .tv_nsec = 100000000 }; // 100 ms
+        nanosleep(&ts, NULL);
     }
 
     printf("\n[SENSOR] Apagando y liberando recursos del Kernel...\n");
